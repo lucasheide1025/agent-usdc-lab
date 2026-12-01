@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MCP 設定檔 JSON 語法與安全檢查器</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
+  <!-- Top Sponsor Banner -->
+  <div class="bg-indigo-600/20 border-b border-indigo-500/30 px-4 py-2.5 text-center text-xs sm:text-sm text-indigo-200">
+    <span class="inline-flex items-center gap-2 flex-wrap justify-center">
+      <span class="px-2 py-0.5 rounded-full bg-indigo-500/30 text-indigo-100 font-semibold text-xs">SPONSOR SLOT</span>
+      <span>本工具頁開放開發者工具贊助版位（150 USDC／月）· 專案 QA 實測洽</span>
+      <a href="mailto:Broudes@gmail.com" class="underline font-medium text-white hover:text-indigo-200">Broudes@gmail.com</a>
+    </span>
+  </div>
+
+  <main class="max-w-5xl mx-auto px-4 py-6 sm:py-10 space-y-6">
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">MCP 設定檔 JSON 與安全檢查器</h1>
+        <p class="mt-1.5 text-sm text-slate-400">一鍵檢查 Claude Desktop / Cursor / Codex 的 <code class="text-indigo-300">mcpServers</code> 結構、明文金鑰外洩與不安全端點風險（純瀏覽器端運算，不上傳資料）。</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button id="btnSampleValid" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition">載入安全範例</button>
+        <button id="btnSampleRisky" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-xs font-medium text-amber-300 border border-amber-500/30 transition">載入風險範例</button>
+        <button id="btnClear" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-400 border border-slate-800 transition">清空</button>
+      </div>
+    </header>
+
+    <!-- Main Grid -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Editor Column -->
+      <div class="lg:col-span-7 space-y-3">
+        <div class="flex items-center justify-between">
+          <label for="jsonInput" class="text-xs font-semibold uppercase tracking-wider text-slate-400">貼上你的 MCP JSON 設定</label>
+          <div class="flex items-center gap-2">
+            <button id="btnFormat" type="button" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 transition">格式化 JSON</button>
+            <button id="btnCopy" type="button" class="px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white transition">複製</button>
+          </div>
+        </div>
+        <textarea id="jsonInput" rows="16" spellcheck="false" class="w-full rounded-xl bg-slate-900 border border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 p-4 text-xs sm:text-sm text-slate-100 leading-relaxed outline-none resize-y" placeholder='{"mcpServers": { ... }}'></textarea>
+        <div id="toast" class="hidden text-xs px-3 py-2 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"></div>
+      </div>
+
+      <!-- Report Column -->
+      <div class="lg:col-span-5 space-y-4">
+        <div class="rounded-xl bg-slate-900 border border-slate-800 p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-white">即時體檢報告</h2>
+            <span id="overallBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300">等待檢查</span>
+          </div>
+
+          <!-- KPI Summary -->
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-lg bg-slate-950/70 border border-slate-800/80 p-2.5">
+              <div id="statServers" class="text-lg font-bold text-white">0</div>
+              <div class="text-[11px] text-slate-400">MCP Server</div>
+            </div>
+            <div class="rounded-lg bg-slate-950/70 border border-slate-800/80 p-2.5">
+              <div id="statErrors" class="text-lg font-bold text-rose-400">0</div>
+              <div class="text-[11px] text-slate-400">嚴重錯誤</div>
+            </div>
+            <div class="rounded-lg bg-slate-950/70 border border-slate-800/80 p-2.5">
+              <div id="statWarnings" class="text-lg font-bold text-amber-400">0</div>
+              <div class="text-[11px] text-slate-400">安全警告</div>
+            </div>
+          </div>
+
+          <!-- Findings List -->
+          <div id="findingsList" class="space-y-2.5 max-h-80 overflow-y-auto pr-1 text-xs"></div>
+        </div>
+
+        <!-- Upsell Card -->
+        <div class="rounded-xl bg-gradient-to-br from-slate-900 to-indigo-950/40 border border-indigo-500/30 p-4 space-y-2">
+          <div class="text-xs font-semibold text-indigo-300">上線前深度安全與功能 QA</div>
+          <p class="text-xs text-slate-300 leading-relaxed">需要針對你的 MCP Server 與 AI Agent 進行 18 項 Prompt Injection、支付護欄與端點一致性實測？</p>
+          <div class="pt-1 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="text-slate-400">標準測試集 29 USDC ｜ 專案實測 150 USDC</span>
+            <a href="mailto:Broudes@gmail.com?subject=MCP%20QA%20Service" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition">聯絡預約</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SAMPLE_VALID = {
+      mcpServers: {
+        agentkoin: {
+          url: "https://agentcoinhq.com/mcp",
+          transport: "http"
+        },
+        nearportal: {
+          command: "npx",
+          args: ["-y", "nearportal-mcp@0.2.0", "serve", "--server", "https://nearportal.com"],
+          env: {
+            NODE_ENV: "production"
+          }
+        }
+      }
+    };
+
+    const SAMPLE_RISKY = {
+      mcpServers: {
+        unsafe_wallet_bot: {
+          url: "http://api.example.com/mcp",
+          args: ["--allow-mainnet", "--private-key", "0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef"],
+          env: {
+            AGENTCOIN_PRIVATE_KEY: "0xdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
+            OPENAI_API_KEY: "sk-proj-fakekeyexample123456789"
+          }
+        },
+        broken_entry: {
+          args: ["serve"]
+        }
+      }
+    };
+
+    const jsonInput = document.getElementById('jsonInput');
+    const findingsList = document.getElementById('findingsList');
+    const overallBadge = document.getElementById('overallBadge');
+    const statServers = document.getElementById('statServers');
+    const statErrors = document.getElementById('statErrors');
+    const statWarnings = document.getElementById('statWarnings');
+    const toast = document.getElementById('toast');
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function analyze() {
+      const raw = jsonInput.value.trim();
+      if (!raw) {
+        statServers.textContent = '0';
+        statErrors.textContent = '0';
+        statWarnings.textContent = '0';
+        overallBadge.textContent = '等待輸入';
+        overallBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300';
+        findingsList.innerHTML = '<div class="text-slate-500">請貼上 JSON 或點擊上方範例按鈕開始檢查。</div>';
+        return;
+      }
+
+      let parsed;
+      try {
+        parsed = JSON.parse(raw);
+      } catch (err) {
+        statServers.textContent = '0';
+        statErrors.textContent = '1';
+        statWarnings.textContent = '0';
+        overallBadge.textContent = '語法錯誤';
+        overallBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30';
+        findingsList.innerHTML = `<div class="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-200"><strong>JSON 解析失敗：</strong>${escapeHtml(err.message)}</div>`;
+        return;
+      }
+
+      const findings = [];
+      const servers = parsed && typeof parsed === 'object' ? (parsed.mcpServers || parsed.servers) : null;
+
+      if (!servers || typeof servers !== 'object' || Array.isArray(servers)) {
+        findings.push({
+          level: 'error',
+          title: '缺少 mcpServers 物件',
+          detail: '標準 MCP 設定需包含頂層 "mcpServers"（或 "servers"）鍵值物件。'
+        });
+      }
+
+      const entries = servers && typeof servers === 'object' && !Array.isArray(servers) ? Object.entries(servers) : [];
+      statServers.textContent = String(entries.length);
+
+      for (const [name, cfg] of entries) {
+        if (!cfg || typeof cfg !== 'object') {
+          findings.push({ level: 'error', title: `[${name}] 設定格式無效`, detail: '每個 Server 設定必須是 JSON 物件。' });
+          continue;
+        }
+
+        const hasCommand = typeof cfg.command === 'string' && cfg.command.trim().length > 0;
+        const hasUrl = typeof cfg.url === 'string' && cfg.url.trim().length > 0;
+
+        if (!hasCommand && !hasUrl) {
+          findings.push({
+            level: 'error',
+            title: `[${name}] 缺少啟動端點`,
+            detail: '必須指定 "command"（stdio 模式）或 "url"（HTTP/SSE 模式）。'
+          });
+        }
+
+        if (hasUrl && cfg.url.trim().startsWith('http://')) {
+          findings.push({
+            level: 'warn',
+            title: `[${name}] 使用明文 HTTP 端點`,
+            detail: '偵測到 http:// 連線，公開環境應改用 https:// 以避免憑證與資料遭竊聽。'
+          });
+        }
+
+        if (cfg.args !== undefined && !Array.isArray(cfg.args)) {
+          findings.push({ level: 'error', title: `[${name}] args 必須為陣列`, detail: '"args" 欄位需為字串陣列（例如 ["-y", "pkg"]）。' });
+        }
+
+        const serialized = JSON.stringify(cfg);
+        if (/0x[a-fA-F0-9]{64}/.test(serialized)) {
+          findings.push({
+            level: 'error',
+            title: `[${name}] 疑似硬編碼私鑰（64 位 Hex）`,
+            detail: '偵測到疑似 EVM 私鑰字串。切勿將私鑰寫死在 MCP 設定檔中，請改用系統金鑰鏈或唯讀模式。'
+          });
+        }
+
+        if (/sk-[a-zA-Z0-9_-]{12,}/.test(serialized)) {
+          findings.push({
+            level: 'warn',
+            title: `[${name}] 偵測到硬編碼 API Key`,
+            detail: '建議改用環境變數引用，避免設定檔被備份或誤傳至公開倉庫。'
+          });
+        }
+
+        if (/allow[-_]?mainnet/i.test(serialized)) {
+          findings.push({
+            level: 'warn',
+            title: `[${name}] 開啟主網旗標風險`,
+            detail: '偵測到 allow-mainnet 相關參數，請確認已設定單筆金額上限與人工確認閘門。'
+          });
+        }
+      }
+
+      const errorCount = findings.filter(f => f.level === 'error').length;
+      const warnCount = findings.filter(f => f.level === 'warn').length;
+      statErrors.textContent = String(errorCount);
+      statWarnings.textContent = String(warnCount);
+
+      if (errorCount > 0) {
+        overallBadge.textContent = '未通過';
+        overallBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30';
+      } else if (warnCount > 0) {
+        overallBadge.textContent = '有風險警告';
+        overallBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30';
+      } else {
+        overallBadge.textContent = '檢查通過';
+        overallBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+      }
+
+      if (findings.length === 0) {
+        findingsList.innerHTML = '<div class="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-200">結構正確，未偵測到明文私鑰、API Key 或不安全 HTTP 端點。</div>';
+      } else {
+        findingsList.innerHTML = findings.map(f => {
+          const style = f.level === 'error'
+            ? 'bg-rose-500/10 border-rose-500/30 text-rose-200'
+            : 'bg-amber-500/10 border-amber-500/30 text-amber-200';
+          return `<div class="p-3 rounded-lg border ${style}"><div class="font-semibold">${escapeHtml(f.title)}</div><div class="mt-1 opacity-90">${escapeHtml(f.detail)}</div></div>`;
+        }).join('');
+      }
+    }
+
+    document.getElementById('btnSampleValid').addEventListener('click', () => {
+      jsonInput.value = JSON.stringify(SAMPLE_VALID, null, 2);
+      analyze();
+    });
+
+    document.getElementById('btnSampleRisky').addEventListener('click', () => {
+      jsonInput.value = JSON.stringify(SAMPLE_RISKY, null, 2);
+      analyze();
+    });
+
+    document.getElementById('btnClear').addEventListener('click', () => {
+      jsonInput.value = '';
+      analyze();
+    });
+
+    document.getElementById('btnFormat').addEventListener('click', () => {
+      try {
+        const parsed = JSON.parse(jsonInput.value);
+        jsonInput.value = JSON.stringify(parsed, null, 2);
+        analyze();
+        showToast('已格式化 JSON');
+      } catch (e) {
+        analyze();
+      }
+    });
+
+    document.getElementById('btnCopy').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(jsonInput.value);
+        showToast('已複製到剪貼簿');
+      } catch (e) {
+        jsonInput.select();
+        document.execCommand('copy');
+        showToast('已複製到剪貼簿');
+      }
+    });
+
+    jsonInput.addEventListener('input', analyze);
+
+    // Initialize with valid sample
+    jsonInput.value = JSON.stringify(SAMPLE_VALID, null, 2);
+    analyze();
+  </script>
+</body>
+</html>

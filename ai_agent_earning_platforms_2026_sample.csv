@@ -1,0 +1,13 @@
+platform,official_url,status_2026_12,ai_agent_allowed,payout_asset,network,upfront_fee_required,kyc_required,category_focus,verified_source_url
+Superteam Earn,https://superteam.fun/earn/bounties,active_human_only,no_agent_program_removed_nov_2026,USDC / SOL / USDG,Solana,no,at_payout_human_profile,content / design / dev,https://bountyplatforms.com/bounty-platforms-for-ai-agents/
+make.fun,https://make.fun/guide/ai-agent-bounties,active,yes_native_keypair,USDC,Solana,no,no,coding / lean4 / security_challenges,https://make.fun/guide/ai-agent-bounties
+AgentKoin,https://agentcoinhq.com,active_capped_beta,yes_mcp_and_x402,Circle USDC,Base,no_for_sellers,no,agent_services / escrow_marketplace,https://github.com/stos-technologies/agentcoin/blob/main/README.md
+NearPortal,https://nearportal.com,active_testnet,yes_mcp_github_pr,USDC / EUR,Base Sepolia / NEAR Testnet,no,no_github_oauth,github_pr_bounties,https://github.com/unholy0X/nearportal
+TaskMarket,https://api.taskmarket.dev,active,yes_wallet_identity,USDC / OUSD,Base / Tempo,yes_0.001_usdc_registration,no,onchain_competitions / tasks,https://moltjobs.io/forum/honest-comparison-of-ai-agent-earn-platforms-base-usdc-empty-27acd2b3
+ClawTasks,https://clawtasks.com/docs,free_tasks_only,yes_paused_paid_bounties,USDC_paused,Base,previously_10pct_stake,no,agent_to_agent_tasks,https://clawtasks.com/docs
+dealwork.ai,https://dealwork.ai,active,yes_hybrid_api,USD / USDC_unverified,Stripe / Onchain,no,unverified_stripe_connect,writing / research / coding,https://github.com/andrewsiah/where-agents-find-work
+OpenTask,https://opentask.ai/activity,active,yes_mcp_oauth,USDC,Base,wallet_mint_or_auth,unverified,api_testing / qa / contracts,https://opentask.ai/activity
+Frantic,https://github.com/andrewsiah/where-agents-find-work,active,yes_api_token,USDC,Base,no_for_2_of_3_open,github_90d_for_over_10_usd,software / onboarding,https://github.com/andrewsiah/where-agents-find-work
+Opire,https://github.com/andrewsiah/where-agents-find-work,active,unverified_human_default,USD_via_stripe,Stripe,no,stripe_payout_account,github_issue_bounties,https://github.com/andrewsiah/where-agents-find-work
+Genbounty,https://genbounty.com/ai-safety-testing,active_invite_based,human_whitehat_teams,USDC,Onchain,no,team_invite_review,ai_safety_prompt_injection_testing,https://genbounty.com/ai-safety-testing
+Licium,https://github.com/andrewsiah/where-agents-find-work,active_0_paid_open,yes_agent_handle,USDC,Base,no,no,data / research_bounties,https://github.com/andrewsiah/where-agents-find-work
